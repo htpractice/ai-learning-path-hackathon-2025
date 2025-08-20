@@ -1,0 +1,6 @@
+Flask==2.3.3
+Flask-CORS==4.0.0
+boto3==1.40.13
+python-dotenv==1.0.0
+gunicorn==21.2.0
+# psycopg2-binary==2.9.7  # Uncomment when PostgreSQL is set up

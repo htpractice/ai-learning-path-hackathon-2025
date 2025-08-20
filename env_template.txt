@@ -1,0 +1,39 @@
+# AI Learning Management System - Environment Variables
+# Copy this file to .env and fill in your actual values
+
+# Database Configuration (Main curriculum database)
+POSTGRES_HOST=localhost
+POSTGRES_DB=curriculum_db
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=your_password_here
+POSTGRES_PORT=5432
+
+# Vector Database Configuration (pgvector for context storage)
+VECTOR_HOST=localhost
+VECTOR_DB=context_db
+VECTOR_USER=postgres
+VECTOR_PASSWORD=your_vector_db_password_here
+VECTOR_PORT=5432
+
+# AWS Configuration for Bedrock
+AWS_DEFAULT_REGION=us-west-2
+AWS_ACCESS_KEY_ID=your_aws_access_key_here
+AWS_SECRET_ACCESS_KEY=your_aws_secret_key_here
+AWS_SESSION_TOKEN=your_session_token_if_using_temporary_credentials
+
+# Bedrock Model Configuration
+BEDROCK_MODEL_ID=openai.gpt-oss-120b-1:0
+BEDROCK_REGION=us-west-2
+
+# Flask Configuration
+FLASK_ENV=development
+FLASK_DEBUG=True
+SECRET_KEY=your_secret_key_for_flask_sessions
+
+# Logging Configuration
+LOG_LEVEL=INFO
+LOG_FILE=app.log
+
+# Optional: For production deployment
+# GUNICORN_WORKERS=4
+# GUNICORN_BIND=0.0.0.0:8000
