@@ -427,5 +427,141 @@ def mark_unit_complete():
             'error': 'Failed to update progress'
         }), 500
 
+@app.route('/api/chat', methods=['POST'])
+def chat_with_ai():
+    """Chat with AI assistant about learning content"""
+    data = request.get_json()
+    user_message = data.get('message', '')
+    context = data.get('context', {})
+    
+    if not user_message:
+        return jsonify({
+            'success': False,
+            'error': 'Message is required'
+        }), 400
+    
+    try:
+        # Get relevant context from knowledge base
+        relevant_context = learning_service.get_relevant_context(user_message, limit=3)
+        
+        # Build context-aware prompt
+        prompt = build_chat_prompt(user_message, context, relevant_context)
+        
+        # Generate response using Bedrock
+        response = learning_service.generate_bedrock_response(prompt, relevant_context)
+        
+        # Generate quick actions based on context and response
+        quick_actions = generate_quick_actions(user_message, context, response)
+        
+        return jsonify({
+            'success': True,
+            'response': response,
+            'quickActions': quick_actions,
+            'context_used': len(relevant_context) > 0
+        })
+        
+    except Exception as e:
+        logger.error(f"Chat API error: {e}")
+        return jsonify({
+            'success': False,
+            'error': 'Failed to generate response'
+        }), 500
+
+def build_chat_prompt(user_message, context, relevant_context):
+    """Build a comprehensive prompt for the chat AI"""
+    
+    # Build context string
+    context_info = []
+    if context.get('currentPath'):
+        context_info.append(f"Current learning path: {context['currentPath']}")
+    if context.get('currentUnit'):
+        context_info.append(f"Current unit: {context['currentUnit']}")
+    if context.get('progress'):
+        context_info.append(f"Learning progress: {context['progress']:.1f}%")
+    
+    context_string = "\n".join(context_info) if context_info else "No active learning session"
+    
+    # Build knowledge base context
+    knowledge_context = "\n".join(relevant_context) if relevant_context else ""
+    
+    prompt = f"""You are an AI learning assistant helping students with their educational journey. 
+
+LEARNING CONTEXT:
+{context_string}
+
+KNOWLEDGE BASE:
+{knowledge_context}
+
+USER QUESTION: {user_message}
+
+Please provide a helpful, educational response that:
+1. Directly addresses the user's question
+2. Uses the learning context to provide personalized guidance
+3. Incorporates relevant information from the knowledge base
+4. Encourages continued learning and engagement
+5. Is concise but comprehensive
+6. Uses a friendly, supportive tone
+
+If the question relates to the current learning material, provide specific explanations and examples.
+If the user seems confused, offer clarification and suggest next steps.
+If they're doing well, provide encouragement and additional insights.
+
+Response:"""
+    
+    return prompt
+
+def generate_quick_actions(user_message, context, response):
+    """Generate contextual quick action buttons"""
+    actions = []
+    
+    # Analyze message intent and context to suggest actions
+    message_lower = user_message.lower()
+    
+    if any(word in message_lower for word in ['explain', 'what is', 'how does', 'why']):
+        if context.get('currentUnit'):
+            actions.append({
+                'type': 'example',
+                'text': 'Give me an example',
+                'topic': context.get('currentUnit')
+            })
+    
+    if any(word in message_lower for word in ['difficult', 'hard', 'confused', 'don\'t understand']):
+        actions.extend([
+            {
+                'type': 'explain',
+                'text': 'Explain in simpler terms',
+                'topic': context.get('currentUnit', 'this topic')
+            },
+            {
+                'type': 'example',
+                'text': 'Show me an example',
+                'topic': context.get('currentUnit', 'this concept')
+            }
+        ])
+    
+    if context.get('currentUnit') and context.get('progress', 0) < 100:
+        actions.append({
+            'type': 'next',
+            'text': 'Continue to next unit',
+            'topic': 'next'
+        })
+    
+    # Add common helpful actions
+    if len(actions) < 3:
+        actions.extend([
+            {
+                'type': 'question',
+                'text': 'Ask another question',
+                'topic': 'general'
+            },
+            {
+                'type': 'tips',
+                'text': 'Give me study tips',
+                'topic': 'learning'
+            }
+        ])
+    
+    return actions[:3]  # Limit to 3 actions
+
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

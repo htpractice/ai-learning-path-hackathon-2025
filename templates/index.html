@@ -141,6 +141,56 @@
         </div>
     </div>
 
+    <!-- AI Chat Assistant -->
+    <div id="chat-container" class="chat-container">
+        <div class="chat-header" id="chat-header">
+            <div class="d-flex align-items-center">
+                <i class="fas fa-robot me-2"></i>
+                <span>AI Learning Assistant</span>
+            </div>
+            <button class="btn btn-sm btn-outline-light" id="chat-toggle">
+                <i class="fas fa-chevron-down" id="chat-toggle-icon"></i>
+            </button>
+        </div>
+        <div class="chat-body" id="chat-body">
+            <div class="chat-messages" id="chat-messages">
+                <div class="message bot-message">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="message-content">
+                        <p>Hi! I'm your AI learning assistant. I can help you with:</p>
+                        <ul>
+                            <li>Explaining concepts from your lessons</li>
+                            <li>Answering questions about the material</li>
+                            <li>Providing additional learning resources</li>
+                            <li>Helping you understand difficult topics</li>
+                        </ul>
+                        <p>What would you like to learn about?</p>
+                    </div>
+                </div>
+            </div>
+            <div class="chat-input-container">
+                <div class="input-group">
+                    <input type="text" 
+                           class="form-control" 
+                           id="chat-input" 
+                           placeholder="Ask me anything about your learning..."
+                           autocomplete="off">
+                    <button class="btn btn-primary" type="button" id="chat-send">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Toggle Button (when minimized) -->
+    <div id="chat-fab" class="chat-fab">
+        <i class="fas fa-comments"></i>
+        <span class="chat-notification" id="chat-notification">1</span>
+    </div>
+
     <!-- Loading Spinner -->
     <div id="loading-spinner" class="d-none">
         <div class="spinner-overlay">

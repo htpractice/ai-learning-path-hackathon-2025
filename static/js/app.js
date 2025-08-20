@@ -9,6 +9,11 @@ class LearningApp {
         this.completedUnits = new Set();
         this.unitScores = new Map();
         
+        // Chat functionality
+        this.chatOpen = true;
+        this.chatMessages = [];
+        this.isTyping = false;
+        
         this.init();
     }
 
@@ -53,6 +58,44 @@ class LearningApp {
         const completionModal = document.getElementById('completionModal');
         completionModal.addEventListener('hidden.bs.modal', () => {
             this.resetCourse();
+        });
+
+        // Chat functionality
+        this.bindChatEvents();
+    }
+
+    bindChatEvents() {
+        // Chat toggle
+        document.getElementById('chat-toggle').addEventListener('click', () => {
+            this.toggleChat();
+        });
+
+        // Chat header click to toggle
+        document.getElementById('chat-header').addEventListener('click', () => {
+            this.toggleChat();
+        });
+
+        // Chat FAB
+        document.getElementById('chat-fab').addEventListener('click', () => {
+            this.openChat();
+        });
+
+        // Send message
+        document.getElementById('chat-send').addEventListener('click', () => {
+            this.sendChatMessage();
+        });
+
+        // Enter key in chat
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                this.sendChatMessage();
+            }
+        });
+
+        // Auto-resize chat input
+        document.getElementById('chat-input').addEventListener('input', (e) => {
+            this.autoResizeChatInput(e.target);
         });
     }
 
@@ -835,6 +878,247 @@ else:
         
         this.showToast('Ready for a new learning adventure!', 'info');
     }
+
+    // Chat functionality methods
+    toggleChat() {
+        const chatContainer = document.getElementById('chat-container');
+        const chatBody = document.getElementById('chat-body');
+        const chatFab = document.getElementById('chat-fab');
+        const toggleIcon = document.getElementById('chat-toggle-icon');
+        
+        if (this.chatOpen) {
+            // Close chat
+            chatBody.classList.add('collapsed');
+            chatContainer.classList.add('minimized');
+            chatFab.classList.add('show');
+            toggleIcon.classList.remove('fa-chevron-down');
+            toggleIcon.classList.add('fa-chevron-up');
+            this.chatOpen = false;
+        } else {
+            // Open chat
+            this.openChat();
+        }
+    }
+
+    openChat() {
+        const chatContainer = document.getElementById('chat-container');
+        const chatBody = document.getElementById('chat-body');
+        const chatFab = document.getElementById('chat-fab');
+        const toggleIcon = document.getElementById('chat-toggle-icon');
+        const notification = document.getElementById('chat-notification');
+        
+        chatBody.classList.remove('collapsed');
+        chatContainer.classList.remove('minimized');
+        chatFab.classList.remove('show');
+        toggleIcon.classList.remove('fa-chevron-up');
+        toggleIcon.classList.add('fa-chevron-down');
+        notification.style.display = 'none';
+        this.chatOpen = true;
+        
+        // Focus on input
+        document.getElementById('chat-input').focus();
+    }
+
+    async sendChatMessage() {
+        const input = document.getElementById('chat-input');
+        const message = input.value.trim();
+        
+        if (!message || this.isTyping) return;
+        
+        // Add user message
+        this.addChatMessage(message, 'user');
+        input.value = '';
+        
+        // Show typing indicator
+        this.showTypingIndicator();
+        
+        try {
+            // Get context based on current learning state
+            const context = this.getCurrentLearningContext();
+            
+            // Send to chat API
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    context: context
+                })
+            });
+
+            const data = await response.json();
+            
+            if (data.success) {
+                // Add bot response
+                this.addChatMessage(data.response, 'bot');
+                
+                // Add quick actions if provided
+                if (data.quickActions) {
+                    this.addQuickActions(data.quickActions);
+                }
+            } else {
+                this.addChatMessage('I apologize, but I\'m having trouble responding right now. Please try again.', 'bot');
+            }
+        } catch (error) {
+            console.error('Chat error:', error);
+            this.addChatMessage('I\'m experiencing some technical difficulties. Please try again later.', 'bot');
+        } finally {
+            this.hideTypingIndicator();
+        }
+    }
+
+    addChatMessage(content, sender) {
+        const messagesContainer = document.getElementById('chat-messages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}-message`;
+        
+        if (sender === 'bot') {
+            messageDiv.innerHTML = `
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    ${this.formatChatMessage(content)}
+                </div>
+            `;
+        } else {
+            messageDiv.innerHTML = `
+                <div class="message-avatar"></div>
+                <div class="message-content">
+                    ${this.formatChatMessage(content)}
+                </div>
+            `;
+        }
+        
+        messagesContainer.appendChild(messageDiv);
+        this.scrollChatToBottom();
+        
+        // Store message
+        this.chatMessages.push({ content, sender, timestamp: Date.now() });
+    }
+
+    formatChatMessage(content) {
+        // Convert markdown-like formatting to HTML
+        return content
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br>')
+            .replace(/^/, '<p>')
+            .replace(/$/, '</p>');
+    }
+
+    addQuickActions(actions) {
+        const messagesContainer = document.getElementById('chat-messages');
+        const lastMessage = messagesContainer.lastElementChild;
+        
+        if (lastMessage && lastMessage.classList.contains('bot-message')) {
+            const quickActionsDiv = document.createElement('div');
+            quickActionsDiv.className = 'quick-actions';
+            
+            actions.forEach(action => {
+                const button = document.createElement('button');
+                button.className = 'quick-action';
+                button.textContent = action.text;
+                button.addEventListener('click', () => {
+                    this.handleQuickAction(action);
+                });
+                quickActionsDiv.appendChild(button);
+            });
+            
+            lastMessage.querySelector('.message-content').appendChild(quickActionsDiv);
+        }
+    }
+
+    handleQuickAction(action) {
+        switch (action.type) {
+            case 'explain':
+                document.getElementById('chat-input').value = `Can you explain ${action.topic} in more detail?`;
+                this.sendChatMessage();
+                break;
+            case 'example':
+                document.getElementById('chat-input').value = `Can you give me an example of ${action.topic}?`;
+                this.sendChatMessage();
+                break;
+            case 'next':
+                if (this.currentUnitIndex < this.currentUnits.length - 1) {
+                    this.goToNextUnit();
+                }
+                break;
+            case 'tips':
+                document.getElementById('chat-input').value = 'Can you give me some study tips?';
+                this.sendChatMessage();
+                break;
+            default:
+                // Send the action text as a message
+                document.getElementById('chat-input').value = action.text;
+                this.sendChatMessage();
+        }
+    }
+
+    showTypingIndicator() {
+        if (this.isTyping) return;
+        
+        this.isTyping = true;
+        const messagesContainer = document.getElementById('chat-messages');
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'message bot-message';
+        typingDiv.id = 'typing-indicator-message';
+        typingDiv.innerHTML = `
+            <div class="message-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="typing-indicator">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        `;
+        
+        messagesContainer.appendChild(typingDiv);
+        this.scrollChatToBottom();
+    }
+
+    hideTypingIndicator() {
+        this.isTyping = false;
+        const typingIndicator = document.getElementById('typing-indicator-message');
+        if (typingIndicator) {
+            typingIndicator.remove();
+        }
+    }
+
+    scrollChatToBottom() {
+        const messagesContainer = document.getElementById('chat-messages');
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    autoResizeChatInput(textarea) {
+        textarea.style.height = 'auto';
+        textarea.style.height = textarea.scrollHeight + 'px';
+    }
+
+    getCurrentLearningContext() {
+        const context = {
+            currentPath: this.currentPath?.title || null,
+            currentUnit: this.currentUnits[this.currentUnitIndex]?.title || null,
+            unitContent: this.currentUnits[this.currentUnitIndex]?.learning_objectives || null,
+            completedUnits: Array.from(this.completedUnits),
+            progress: (this.completedUnits.size / Math.max(this.currentUnits.length, 1)) * 100
+        };
+        
+        return context;
+    }
+
+    notifyChatMessage() {
+        if (!this.chatOpen) {
+            const notification = document.getElementById('chat-notification');
+            const currentCount = parseInt(notification.textContent) || 0;
+            notification.textContent = currentCount + 1;
+            notification.style.display = 'flex';
+        }
+    }
 }
 
 // Add CSS for celebration animation
@@ -852,7 +1136,7 @@ document.head.appendChild(style);
 
 // Initialize the app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    new LearningApp();
+    window.learningApp = new LearningApp();
 });
 
 // Add some helpful debugging functions for development
