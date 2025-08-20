@@ -4,6 +4,7 @@ A comprehensive learning management system that integrates AWS Bedrock AI with C
 
 ## ✨ Features
 
+- **🤖 AI Chat Assistant** - Interactive chatbot for real-time learning support and Q&A
 - **AI-Powered Learning Recommendations** - Get personalized learning paths using AWS Bedrock
 - **Interactive Unit Progression** - Step-by-step learning with knowledge checks
 - **MCQ Assessment System** - Intelligent feedback for wrong answers using LLM
@@ -193,24 +194,33 @@ psql -d curriculum_db -f database_setup.sql
 
 ### For Learners
 
-1. **Ask for Learning Path**
+1. **🤖 Use AI Chat Assistant**
+   - Click the chat icon in the bottom-right corner
+   - Ask questions about any learning topic
+   - Get context-aware responses based on your current progress
+   - Use quick action buttons for common tasks
+   - Get study tips and explanations
+
+2. **Ask for Learning Path**
    - Enter what you want to learn in the search box
    - Get AI-powered recommendations based on your query
 
-2. **Select Learning Path**
+3. **Select Learning Path**
    - Choose from available learning paths
    - View difficulty level and estimated duration
 
-3. **Progress Through Units**
+4. **Progress Through Units**
    - Complete units one by one
    - Read content and objectives
    - Answer MCQ questions
+   - Use the chat assistant for help with difficult concepts
 
-4. **Get Feedback**
+5. **Get Feedback**
    - Receive intelligent feedback for wrong answers
    - Learn from context-aware explanations
+   - Ask the chat assistant for clarification
 
-5. **Track Progress**
+6. **Track Progress**
    - Monitor completion percentage
    - View scores and achievements
 
